@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: devops-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock    # 👈 add this line
+    networks:
+      - devops-net
+
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    container_name: devops-ui
+    environment:
+      API_BASE: "http://backend:8000"
+    depends_on:
+      - backend
+    ports:
+      - "8501:8501"
+    networks:
+      - devops-net
+
+  sample-service:
+    build:
+      context: ./sample_service
+      dockerfile: Dockerfile
+    container_name: sample-service
+    ports:
+      - "9000:9000"
+    networks:
+      - devops-net
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - devops-net
+
+networks:
+  devops-net:
+    driver: bridge
